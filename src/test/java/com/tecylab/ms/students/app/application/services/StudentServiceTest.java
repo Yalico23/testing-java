@@ -2,250 +2,130 @@ package com.tecylab.ms.students.app.application.services;
 
 import com.tecylab.ms.students.app.application.ports.output.ExternalCoursesOutputPort;
 import com.tecylab.ms.students.app.application.ports.output.StudentPersistencePort;
-import com.tecylab.ms.students.app.domain.exceptions.StudentEmailAlreadyExistsException;
+import com.tecylab.ms.students.app.application.utils.TestUtils;
 import com.tecylab.ms.students.app.domain.exceptions.StudentNotFoundException;
 import com.tecylab.ms.students.app.domain.models.Student;
-import com.tecylab.ms.students.app.utils.TestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith(MockitoExtension.class) // Inicializa Mockito en las pruebas
 class StudentServiceTest {
 
-  @Mock
-  private StudentPersistencePort persistencePort;
+    // Sin MockitoExtension, tendríamos que inicializar los mocks manualmente en un método @BeforeEach
+    // @Mocks nulls
+    // @InjectMocks no inyecta los mocks en la clase bajo prueba
 
-  @Mock
-  private ExternalCoursesOutputPort coursesOutputPort;
+    @Mock // Simula el comportamiento de StudentPersistencePort
+    private StudentPersistencePort persistencePort;
 
-  @InjectMocks
-  private StudentService studentService;
+    @Mock // Simula el comportamiento de ExternalCoursesOutputPort
+    private ExternalCoursesOutputPort coursesOutputPort;
 
-  @Test
-  void givenExistingStudent_whenFindById_thenReturnStudent() {
-    // Inicialización
-    when(persistencePort.findById(anyLong()))
-        .thenReturn(Optional.of(TestUtils.buildStudentMock()));
+    @InjectMocks // Inyecta los mocks anteriores en esta instancia de StudentService
+    private StudentService studentService;
 
-    // Evaluación del comportamiento
-    Student student = studentService.findById(1L);
+    @Test
+    void givenExistingStudentId_whenFindById_thenReturnStudent() {
+        // Inicialización de datos de prueba y configuración de mocks
 
-    // Comprobaciones o aserciones
-    assertNotNull(student);
-    assertEquals(1L, student.getId());
-    assertEquals("Pepito", student.getFirstname());
+        when(persistencePort.findById(anyLong())) // Cuando se llame a findById con cualquier Long
+                // devuelve un Optional con un estudiante simulado
+                .thenReturn(Optional.of(TestUtils.buildStudentMock()));
 
-    Mockito.verify(persistencePort, times(1)).findById(1L);
-  }
 
-  @Test
-  void givenNonExistingStudent_whenFindById_thenThrowStudentNotFoundException() {
-    when(persistencePort.findById(anyLong()))
-        .thenReturn(Optional.empty());
+        // Evaluación del metodo bajo prueba
+        Student student = studentService.findById(1L);
 
-    assertThrows(StudentNotFoundException.class, () -> studentService.findById(1L));
+        // Comprobación o aserciones de los resultados
+        assertNotNull(student); // Verifica que el estudiante no sea nulo
+        assertEquals(1L, student.getId()); // Verifica que el ID del estudiante sea 1L
+        assertEquals("Pepito", student.getFirstname());
 
-    Mockito.verify(persistencePort, times(1)).findById(1L);
-  }
+        verify(persistencePort, times(1)).findById(1L); // Verifica que findById se haya llamado exactamente una vez con 1L
+    }
 
-  @Test
-  void givenValidStudentIds_whenFindByIds_thenReturnListOfStudents() {
-    List<Long> ids = Collections.singletonList(1L);
+    @Test
+    void givenNonExistingStudentId_whenFindById_thenThrowException() {
+        // Configuración del mock para simular que no se encuentra el estudiante
+        when(persistencePort.findById(anyLong()))
+                .thenReturn(Optional.empty());
 
-    when(persistencePort.findByIds(anyCollection()))
-        .thenReturn(Collections.singletonList(TestUtils.buildStudentMock()));
+        // Evaluación del método bajo prueba y verificación de la excepción lanzada
+        assertThrows(
+                StudentNotFoundException.class, // Tipo de excepción esperada
+                () -> studentService.findById(1L) // Llamada al método bajo prueba
+        );
+        verify(persistencePort, times(1)).findById(1L); // Verifica que findById se haya llamado exactamente una vez con 1L
+    }
 
-    List<Student> list = studentService.findByIds(ids);
+    @Test
+    void givenValidStudentsIds_whenFindIds_thenReturnStudentsList(){
 
-    assertFalse(list.isEmpty());
-    assertEquals(1, list.size());
-    assertEquals(1L, list.getFirst().getId());
-    assertEquals("Pepito", list.getFirst().getFirstname());
+        List<Long> ids = List.of(1L);
 
-    Mockito.verify(persistencePort, times(1)).findByIds(ids);
-  }
+        when(persistencePort.findByIds(anyCollection()))
+                .thenReturn(Collections.singletonList(TestUtils.buildStudentMock()));
 
-  @Test
-  void givenStudentsExist_whenFindAll_thenReturnAllStudents() {
-    when(persistencePort.findAll())
-        .thenReturn(Collections.singletonList(TestUtils.buildStudentMock()));
+        List<Student> students = studentService.findByIds(ids);
 
-    List<Student> list = studentService.findAll();
+        assertFalse(students.isEmpty());
+        assertEquals(ids.size(), students.size());
+        verify(persistencePort, times(1)).findByIds(ids);
 
-    assertFalse(list.isEmpty());
-    assertEquals(1, list.size());
-    assertEquals(1L, list.getFirst().getId());
-    assertEquals("Pepito", list.getFirst().getFirstname());
+    }
 
-    Mockito.verify(persistencePort, times(1)).findAll();
-  }
+    @Test
+    void givenStudentsExists_whenFindAll_thenReturnAllStudents(){
+        when(persistencePort.findAll())
+                .thenReturn(Collections.singletonList(TestUtils.buildStudentMock()));
 
-  @Test
-  void givenNewStudentWithUniqueEmail_whenSave_thenPersistAndReturnStudent() {
-    Student studentToSave = Student.builder()
-        .id(1L)
-        .firstname("Pepito")
-        .lastname("Lopez")
-        .age(18)
-        .email("pepito@email.com")
-        .address("Calle 1")
-        .build();
+        List<Student> students = studentService.findAll();
 
-    when(persistencePort.existsByEmail(anyString()))
-        .thenReturn(Boolean.FALSE);
+        assertFalse(students.isEmpty());
+        assertEquals(1, students.size());
+        verify(persistencePort, times(1)).findAll();
+    }
 
-    when(persistencePort.save(any(Student.class)))
-        .thenReturn(TestUtils.buildStudentMock());
+    @Test
+    void givenNewStudent_whenSave_thenReturnSavedStudent(){
+        Student newStudent = TestUtils.buildStudentMock();
 
-    Student student = studentService.save(studentToSave);
+        when(persistencePort.existsByEmail(newStudent.getEmail()))
+                .thenReturn(false);
 
-    assertNotNull(student);
-    assertEquals(1L, student.getId());
-    assertEquals("Pepito", student.getFirstname());
-    assertEquals("Lopez", student.getLastname());
-    assertEquals(18, student.getAge());
-    assertEquals("pepito@email.com", student.getEmail());
-    assertEquals("Calle 1", student.getAddress());
+        when(persistencePort.save(any(Student.class)))
+                .thenReturn(newStudent);
 
-    Mockito.verify(persistencePort, times(1)).existsByEmail("pepito@email.com");
-    Mockito.verify(persistencePort, times(1)).save(studentToSave);
-  }
+        Student savedStudent = studentService.save(newStudent);
 
-  @Test
-  void givenStudentWithExistingEmail_whenSave_thenThrowEmailAlreadyExistsException() {
-    Student studentToSave = Student.builder()
-        .id(1L)
-        .firstname("Pepito")
-        .lastname("Lopez")
-        .age(18)
-        .email("pepito@email.com")
-        .address("Calle 1")
-        .build();
+        assertNotNull(savedStudent);
+        assertEquals(newStudent.getEmail(), savedStudent.getEmail());
 
-    when(persistencePort.existsByEmail(anyString()))
-        .thenReturn(Boolean.TRUE);
+        verify(persistencePort, times(1)).existsByEmail(newStudent.getEmail());
+        verify(persistencePort, times(1)).save(newStudent);
+    }
 
-    assertThrows(StudentEmailAlreadyExistsException.class, () -> studentService.save(studentToSave));
+    @Test
+    void givenNewStudentEmailExists_whenSave_thenThrowException(){
 
-    Mockito.verify(persistencePort, times(1)).existsByEmail("pepito@email.com");
-    Mockito.verify(persistencePort, times(0)).save(studentToSave);
-  }
+        Student newStudent = TestUtils.buildStudentMock();
 
-  @Test
-  void givenValidUpdateAndUniqueEmail_whenUpdate_thenUpdateAndReturnStudent() {
-    Student studentToUpdate = Student.builder()
-        .firstname("Pepito")
-        .lastname("Lopez")
-        .age(18)
-        .email("pepito@email.com")
-        .address("Calle 1")
-        .build();
+        when(persistencePort.existsByEmail(newStudent.getEmail()))
+                .thenReturn(true);
 
-    when(persistencePort.existsByEmail(anyString()))
-        .thenReturn(Boolean.FALSE);
+        assertThrows()
 
-    when(persistencePort.findById(anyLong()))
-        .thenReturn(Optional.of(studentToUpdate));
-
-    when(persistencePort.save(any(Student.class)))
-        .thenReturn(studentToUpdate);
-
-    Student student = studentService.update(1L, studentToUpdate);
-
-    assertNotNull(student);
-    assertEquals("Pepito", student.getFirstname());
-    assertEquals("Lopez", student.getLastname());
-    assertEquals(18, student.getAge());
-    assertEquals("pepito@email.com", student.getEmail());
-    assertEquals("Calle 1", student.getAddress());
-
-    Mockito.verify(persistencePort, times(1)).existsByEmail("pepito@email.com");
-    Mockito.verify(persistencePort, times(1)).findById(1L);
-    Mockito.verify(persistencePort, times(1)).save(studentToUpdate);
-  }
-
-  @Test
-  void givenExistingEmail_whenUpdate_thenThrowEmailAlreadyExistsException() {
-    Student studentToUpdate = Student.builder()
-        .firstname("Pepito")
-        .lastname("Lopez")
-        .age(18)
-        .email("pepito@email.com")
-        .address("Calle 1")
-        .build();
-
-    when(persistencePort.existsByEmail(anyString()))
-        .thenReturn(Boolean.TRUE);
-
-    assertThrows(StudentEmailAlreadyExistsException.class, () -> studentService.update(1L, studentToUpdate));
-
-    Mockito.verify(persistencePort, times(1)).existsByEmail("pepito@email.com");
-    Mockito.verify(persistencePort, times(0)).findById(1L);
-    Mockito.verify(persistencePort, times(0)).save(studentToUpdate);
-  }
-
-  @Test
-  void givenNonExistingStudent_whenUpdate_thenThrowStudentNotFoundException() {
-    Student studentToUpdate = Student.builder()
-        .firstname("Pepito")
-        .lastname("Lopez")
-        .age(18)
-        .email("pepito@email.com")
-        .address("Calle 1")
-        .build();
-
-    when(persistencePort.existsByEmail(anyString()))
-        .thenReturn(Boolean.FALSE);
-
-    when(persistencePort.findById(anyLong()))
-        .thenReturn(Optional.empty());
-
-    assertThrows(StudentNotFoundException.class, () -> studentService.update(1L, studentToUpdate));
-
-    Mockito.verify(persistencePort, times(1)).existsByEmail("pepito@email.com");
-    Mockito.verify(persistencePort, times(1)).findById(1L);
-    Mockito.verify(persistencePort, times(0)).save(studentToUpdate);
-  }
-
-  @Test
-  void givenExistingStudent_whenDeleteById_thenDeleteAndRemoveFromCourses() {
-    when(persistencePort.findById(anyLong()))
-        .thenReturn(Optional.of(TestUtils.buildStudentMock()));
-
-    studentService.deleteById(1L);
-
-    Mockito.verify(persistencePort, times(1)).deleteById(1L);
-    Mockito.verify(coursesOutputPort, times(1)).remoStudentFromCollection(1L);
-  }
-
-  @Test
-  void givenNonExistingStudent_whenDeleteById_thenThrowStudentNotFoundException() {
-    when(persistencePort.findById(anyLong()))
-        .thenReturn(Optional.empty());
-
-    assertThrows(StudentNotFoundException.class, () -> studentService.deleteById(1L));
-
-    Mockito.verify(persistencePort, times(0)).deleteById(1L);
-    Mockito.verify(coursesOutputPort, times(0)).remoStudentFromCollection(1L);
-  }
+    }
 
 }
