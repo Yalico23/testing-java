@@ -1,4 +1,4 @@
-package com.tecylab.ms.students.app.application.utils;
+package com.tecylab.ms.students.app.utils;
 
 import com.tecylab.ms.students.app.domain.models.Student;
 import com.tecylab.ms.students.app.infrastructure.adapters.input.rest.models.request.StudentCreateRequest;

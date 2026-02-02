@@ -2,7 +2,8 @@ package com.tecylab.ms.students.app.application.services;
 
 import com.tecylab.ms.students.app.application.ports.output.ExternalCoursesOutputPort;
 import com.tecylab.ms.students.app.application.ports.output.StudentPersistencePort;
-import com.tecylab.ms.students.app.application.utils.TestUtils;
+import com.tecylab.ms.students.app.utils.TestUtils;
+import com.tecylab.ms.students.app.domain.exceptions.StudentEmailAlreadyExistsException;
 import com.tecylab.ms.students.app.domain.exceptions.StudentNotFoundException;
 import com.tecylab.ms.students.app.domain.models.Student;
 import org.junit.jupiter.api.Test;
@@ -124,8 +125,103 @@ class StudentServiceTest {
         when(persistencePort.existsByEmail(newStudent.getEmail()))
                 .thenReturn(true);
 
-        assertThrows()
+        assertThrows(StudentEmailAlreadyExistsException.class,
+                () -> studentService.save(newStudent));
 
+        verify(persistencePort, times(1)).existsByEmail(newStudent.getEmail()); // Verifica que existsByEmail se llame una vez
+        verify(persistencePort, never()).save(any(Student.class)); // Verifica que save nunca se llame
+
+    }
+
+    @Test
+    void givenNewdataStudent_whenUpdate_thenReturnUpdatedStudent(){
+
+        Long studentId = 1L;
+        Student updatedData = TestUtils.buildStudentMock();
+
+        when(persistencePort.existsByEmail(updatedData.getEmail()))
+                .thenReturn(false);
+
+        when(persistencePort.findById(anyLong()))
+               .thenReturn(Optional.of(updatedData));
+
+        when(persistencePort.save(any(Student.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0)); // Devuelve el mismo objeto que se pasa a save
+
+        Student updatedStudent = studentService.update(studentId, updatedData);
+
+        assertNotNull(updatedStudent);
+        assertEquals("Pepito", updatedStudent.getFirstname());
+
+        verify(persistencePort, times(1)).existsByEmail(updatedData.getEmail());
+        verify(persistencePort, times(1)).findById(studentId);
+        verify(persistencePort, times(1)).save(any(Student.class));
+    }
+
+    @Test
+    void givenExistingStudentEmail_whenUpdate_thenThrowException(){
+
+        Long studentId = 1L;
+        Student updatedData = TestUtils.buildStudentMock();
+
+        when(persistencePort.existsByEmail(updatedData.getEmail()))
+                .thenReturn(true);
+
+        assertThrows(StudentEmailAlreadyExistsException.class,
+                () -> studentService.update(studentId, updatedData));
+
+        verify(persistencePort, times(1)).existsByEmail(updatedData.getEmail());
+        verify(persistencePort, never()).findById(anyLong());
+        verify(persistencePort, never()).save(any(Student.class));
+    }
+
+    @Test
+    void givenExistingStudentId_whenUpdate_thenThrowException(){
+
+        Long studentId = 1L;
+        Student updatedData = TestUtils.buildStudentMock();
+
+        when(persistencePort.existsByEmail(updatedData.getEmail()))
+                .thenReturn(false);
+
+        when(persistencePort.findById(anyLong()))
+                .thenReturn(Optional.empty());
+
+        assertThrows(StudentNotFoundException.class,
+                () -> studentService.update(studentId, updatedData));
+
+        verify(persistencePort, times(1)).existsByEmail(updatedData.getEmail());
+        verify(persistencePort, times(1)).findById(studentId);
+        verify(persistencePort, never()).save(any(Student.class));
+    }
+
+    @Test
+    void givenStudentId_whenDeleteById_thenVerifyDeletion(){
+        Long studentId = 1L;
+
+        when(persistencePort.findById(anyLong()))
+                .thenReturn(Optional.of(TestUtils.buildStudentMock()));
+
+        studentService.deleteById(studentId);
+
+        verify(persistencePort, times(1)).findById(studentId);
+        verify(persistencePort, times(1)).deleteById(studentId);
+        verify(coursesOutputPort, times(1)).remoStudentFromCollection(studentId);
+    }
+
+    @Test
+    void givenNonExistingStudentId_whenDeleteById_thenThrowException(){
+        Long studentId = 1L;
+
+        when(persistencePort.findById(anyLong()))
+                .thenReturn(Optional.empty());
+
+        assertThrows(StudentNotFoundException.class,
+                () -> studentService.deleteById(studentId));
+
+        verify(persistencePort, times(1)).findById(studentId);
+        verify(persistencePort, never()).deleteById(anyLong());
+        verify(coursesOutputPort, never()).remoStudentFromCollection(anyLong());
     }
 
 }
