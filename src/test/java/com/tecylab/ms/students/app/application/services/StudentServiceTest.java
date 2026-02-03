@@ -123,7 +123,7 @@ class StudentServiceTest {
         Student newStudent = TestUtils.buildStudentMock();
 
         when(persistencePort.existsByEmail(newStudent.getEmail()))
-                .thenReturn(true);
+                .thenReturn(Boolean.TRUE);
 
         assertThrows(StudentEmailAlreadyExistsException.class,
                 () -> studentService.save(newStudent));

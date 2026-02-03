@@ -46,8 +46,8 @@ public class StudentRestAdapter {
   }
 
   @PostMapping
-  public ResponseEntity<StudentResponse> save(
-      @Valid @RequestBody StudentCreateRequest request) {
+  public ResponseEntity<StudentResponse> save(@Valid @RequestBody StudentCreateRequest request) {
+
     StudentResponse response = restMapper.toStudentResponse(
         inputPort.save(restMapper.toStudent(request)));
 //    return ResponseEntity.status(HttpStatus.CREATED)

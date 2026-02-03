@@ -69,7 +69,6 @@ public class GlobalControllerAdvice {
   @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
   @ExceptionHandler(Exception.class)
   public ErrorResponse handleException(Exception e) {
-    e.printStackTrace();
     log.error(e.toString());
     return ErrorResponse.builder()
         .code(INTERNAL_SERVER_ERROR.getCode())
